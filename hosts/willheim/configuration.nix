@@ -233,6 +233,11 @@
             # Allow forwarding over wg0
             networking.nat.enable = true;
 
+            networking.firewall.interfaces.wg0.allowedTCPPorts = [
+              80
+              443
+            ];
+
             # Enable CUPS to print documents.
             # services.printing.enable = true;
 
@@ -371,7 +376,42 @@
               };
             };
 
+            # DNS for over wireguard
+            networking.firewall.interfaces.wg0.allowedUDPPorts = [ 53 ];
+            # DNS for over wireguard (reads /etc/hosts by default)
+            services.dnsmasq.enable = true;
+            networking.hosts = builtins.listToAttrs (
+              builtins.map
+                (wg-ip: {
+                  name = wg-ip;
+                  value = [
+                    "asampley.ca"
+                    "cloud.asampley.ca"
+                  ];
+                })
+                (
+                  map (address: builtins.head (lib.strings.splitString "/" address)) (
+                    builtins.concatLists (
+                      map (interface: interface.address) (builtins.attrValues config.networking.wg-quick.interfaces)
+                    )
+                  )
+                )
+            );
+
             services.nginx.virtualHosts = {
+              # override to only work on wireguard interface
+              "${config.my.cloud.nextcloud.hostName}" = lib.mkIf config.my.cloud.nextcloud.enable {
+                extraConfig = ''
+                  allow ${
+                    with config.my.wireguard.networks.wg0.ip4; "${prefix}${emptySuffix}/${toString prefixLength}"
+                  };
+                  allow ${
+                    with config.my.wireguard.networks.wg0.ip6; "${prefix}${emptySuffix}/${toString prefixLength}"
+                  };
+                  deny all;
+                '';
+              };
+
               "tracker.asampley.ca" = {
                 forceSSL = true;
                 enableACME = true;
@@ -409,12 +449,30 @@
               "fileshare.asampley.ca" = {
                 forceSSL = true;
                 enableACME = true;
+                extraConfig = ''
+                  allow ${
+                    with config.my.wireguard.networks.wg0.ip4; "${prefix}${emptySuffix}/${toString prefixLength}"
+                  };
+                  allow ${
+                    with config.my.wireguard.networks.wg0.ip6; "${prefix}${emptySuffix}/${toString prefixLength}"
+                  };
+                  deny all;
+                '';
                 locations."/" = {
                   root = "/var/www/";
                   tryFiles = "$uri $uri/ =404";
                   extraConfig = ''
                     autoindex on;
                   '';
+                };
+              };
+
+              "send.asampley.ca" = {
+                forceSSL = true;
+                enableACME = true;
+                locations."/" = {
+                  proxyPass = "http://localhost:8080";
+                  recommendedProxySettings = true;
                 };
               };
 

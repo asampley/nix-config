@@ -8,9 +8,9 @@
           # Forwarding to other hosts in the network through willheim
           wg0 = rec {
             ip4 = {
-              prefix = "10.2.0.";
-              emptySuffix = "0";
-              prefixLength = 24;
+              prefix = "10.2.";
+              emptySuffix = "0.0";
+              prefixLength = 16;
             };
             ip6 = {
               prefix = "fd02:";
@@ -45,7 +45,7 @@
                   ];
                 in
                 rec {
-                  ip4.suffix = "1";
+                  ip4.suffix = "0.1";
                   ip6.suffix = ":1";
                   listenPort = 55821;
                   endpoint = "asampley.ca:${toString listenPort}";
@@ -93,17 +93,17 @@
                   };
                 };
               "miranda" = {
-                ip4.suffix = "2";
+                ip4.suffix = "0.2";
                 ip6.suffix = ":2";
                 extraConfig.dns = [ "${ip4.prefix}${nodes.willheim.ip4.suffix}" ];
               };
               "amanda" = {
-                ip4.suffix = "3";
+                ip4.suffix = "0.3";
                 ip6.suffix = ":3";
                 extraConfig.dns = [ "${ip4.prefix}${nodes.willheim.ip4.suffix}" ];
               };
               "phone" = {
-                ip4.suffix = "4";
+                ip4.suffix = "0.4";
                 ip6.suffix = ":4";
                 extraConfig.dns = [ "${ip4.prefix}${nodes.willheim.ip4.suffix}" ];
               };

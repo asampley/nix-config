@@ -16,6 +16,8 @@
             default = "${config.services.avahi.settings.server.host-name}.${config.services.avahi.settings.server.domain-name}";
           };
 
+          openFirewall = mkEnableOption "open firewall";
+
           borgbackup = {
             enable = mkEnableOption "borg backups of nextcloud";
             name = mkOption {
@@ -82,10 +84,12 @@
               forceSSL = cfg.nextcloud.https;
             };
 
-            networking.firewall.allowedTCPPorts = lib.optionals cfg.nextcloud.https [
-              443
-              80
-            ];
+            networking.firewall.allowedTCPPorts =
+              lib.optionals (cfg.nextcloud.https && cfg.nextcloud.openFirewall)
+                [
+                  443
+                  80
+                ];
 
             services.postgresql = {
               enable = true;
